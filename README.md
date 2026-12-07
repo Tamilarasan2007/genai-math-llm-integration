@@ -32,48 +32,40 @@ Send a request to the LLM, execute the requested function using the provided arg
 # Name: Tamilarasan R
 # Register Number: 212225040459
 
-from dotenv import load_dotenv
-load_dotenv()
-
 from langchain.tools import tool
 from langchain.chat_models import init_chat_model
 from langchain.messages import ToolMessage
 
-model = init_chat_model("groq:openai/gpt-oss-120b")
+model = init_chat_model(
+    "groq:openai/gpt-oss-120b",
+    api_key="*********"
+)
 
 @tool
 def cylinder_volume(radius: float, height: float) -> float:
-    """Calculate the volume of a cylinder using its radius and height."""
+    """Calculate cylinder volume."""
     return 3.14159 * radius * radius * height
 
-tools = {"cylinder_volume": cylinder_volume}
-model_with_tools = model.bind_tools([cylinder_volume])
+model = model.bind_tools([cylinder_volume])
 
 messages = [
-    ("human", "Calculate the volume of a cylinder with radius 3 and height 8 using the cylinder_volume tool.")
+    ("human", "Calculate cylinder volume with radius 3 and height 8.")
 ]
 
-response = model_with_tools.invoke(messages)
-messages.append(response)
+response = model.invoke(messages)
 
-for tool_call in response.tool_calls:
-    result = tools[tool_call["name"]].invoke(tool_call["args"])
+for call in response.tool_calls:
+    result = cylinder_volume.invoke(call["args"])
+    messages.append(response)
+    messages.append(ToolMessage(
+        content=str(result),
+        tool_call_id=call["id"]
+    ))
 
-    messages.append(
-        ToolMessage(
-            content=str(result),
-            tool_call_id=tool_call["id"]
-        )
-    )
-
-    print("Function:", tool_call["name"])
-    print("Arguments:", tool_call["args"])
     print("Calculated Volume:", result)
 
-final_response = model_with_tools.invoke(messages)
-
-print("\nFinal Answer:")
-print(final_response.content)
+final = model.invoke(messages)
+print("Final Answer:", final.content)
 ```
 
 ## OUTPUT
